@@ -11,7 +11,7 @@ Both commands use the management server's PKCE relay and are designed for agents
 
 - **Phase 1** (`auth login` or `auth register`) — exits immediately, prints labeled tokens
 - **Phase 2** (`auth callback`) — run in the background, blocks on SSE until browser flow completes
-- **Phase 2 alternative** (`auth status`) — non-blocking single check, for clients that cannot run background processes
+- **Phase 2 alternative** (`auth poll`) — non-blocking single check, for clients that cannot run background processes
 
 | Command | When to use |
 |---------|-------------|
@@ -134,11 +134,11 @@ Use `run_in_background: true` (Bash tool) so the agent continues while the callb
 
 ## Phase 2 Alternative: Non-blocking Status Check
 
-If your client **cannot run background processes**, use `auth status` instead of `auth callback`. It makes a single GET request and returns immediately:
+If your client **cannot run background processes**, use `auth poll` instead of `auth callback`. It makes a single GET request and returns immediately:
 
 ```bash
 cd /workspace/repos/agent-studio-cli
-$CLI auth status \
+$CLI auth poll \
   --instance-id <INSTANCE_ID_FROM_PHASE_1> \
   --wait-token <WAIT_TOKEN_FROM_PHASE_1> \
   2>&1
@@ -148,12 +148,12 @@ $CLI auth status \
 - `[AUTH_WAITING]` — user hasn't completed browser flow yet (exit code non-zero)
 - `[AUTH_FAILED]` — error occurred (exit code non-zero)
 
-Call `auth status` on your own schedule — retry until you get `[AUTH_COMPLETE]` or `[AUTH_FAILED]`.
+Call `auth poll` on your own schedule — retry until you get `[AUTH_COMPLETE]` or `[AUTH_FAILED]`.
 
 ## Agent Flow
 
 1. Run `auth login` synchronously — parse `[AUTH_URL]`, `[INSTANCE_ID]`, `[WAIT_TOKEN]`
-2. **Immediately** start `auth callback --instance-id <ID> --wait-token <TOKEN>` in the background (or use `auth status` if background processes are unavailable)
+2. **Immediately** start `auth callback --instance-id <ID> --wait-token <TOKEN>` in the background (or use `auth poll` if background processes are unavailable)
 3. Present the login link to the user (see "Presenting to the User" below)
 4. Do NOT poll — you will be automatically notified when the background task completes
 5. **Immediately read the task output when notified** — before doing anything else
@@ -191,7 +191,7 @@ $CLI auth register 2>&1
 
 ## Phase 2: Complete Registration (Callback or Status)
 
-**The same `auth callback` (or `auth status`) command is used as for login.** Start it immediately in the background:
+**The same `auth callback` (or `auth poll`) command is used as for login.** Start it immediately in the background:
 
 ```bash
 cd /workspace/repos/agent-studio-cli
@@ -204,7 +204,7 @@ $CLI auth callback \
 ## Agent Flow
 
 1. Run `auth register` synchronously — parse `[REGISTER_URL]`, `[INSTANCE_ID]`, `[WAIT_TOKEN]`
-2. **Immediately** start `auth callback --instance-id <ID> --wait-token <TOKEN>` in the background (or use `auth status` if background processes are unavailable)
+2. **Immediately** start `auth callback --instance-id <ID> --wait-token <TOKEN>` in the background (or use `auth poll` if background processes are unavailable)
 3. Present the registration link to the user
 4. Do NOT poll — you will be automatically notified when the background task completes
 5. **Immediately read the task output when notified** — before doing anything else
@@ -285,7 +285,7 @@ Keep it simple — no instance IDs, wait tokens, phases, or JSON dumps.
 # Common Commands
 
 ```bash
-# Check current auth status
+# Check current auth poll
 $CLI auth whoami 2>&1
 
 # Log out
